@@ -174,7 +174,9 @@ public class CharReadBuffer {
      */
     public int read() {
         final int result = peek();
-        charsRemoved(1);
+        if (result != EOF) {
+            charsRemoved(1);
+        }
 
         return result;
     }

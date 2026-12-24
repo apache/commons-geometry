@@ -142,6 +142,18 @@ class CharReadBufferTest {
     }
 
     @Test
+    void testReadAtEofDoesNotCorruptCount() {
+        final CharReadBuffer buf = new CharReadBuffer(reader(""));
+        Assertions.assertEquals(-1, buf.read());
+        Assertions.assertEquals(-1, buf.read());
+        Assertions.assertEquals(0, buf.skip(0));
+
+        buf.push('a');
+        Assertions.assertEquals('a', buf.read());
+        Assertions.assertEquals(-1, buf.read());
+    }
+
+    @Test
     void testReadPeek_tring_zeroLen() {
         // act/assert
         Assertions.assertNull(new CharReadBuffer(reader("")).peekString(0));
