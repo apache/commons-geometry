@@ -253,18 +253,17 @@ public abstract class AbstractNSphere<V extends EuclideanVector<V>> implements R
         if (cmp <= 0) {
             // on the boundary or inside the n-sphere
             final double abscissa = abscissaFn.applyAsDouble(line, center);
-            final double abscissaDelta = Math.sqrt((radius * radius) - (dist * dist));
-
-            final V p0 = line.toSpace(Vector1D.of(abscissa - abscissaDelta));
             if (cmp < 0) {
                 // secant line => two intersections
+                final double abscissaDelta = Math.sqrt((radius * radius) - (dist * dist));
+                final V p0 = line.toSpace(Vector1D.of(abscissa - abscissaDelta));
                 final V p1 = line.toSpace(Vector1D.of(abscissa + abscissaDelta));
 
                 return Arrays.asList(p0, p1);
             }
 
             // tangent line => one intersection
-            return Collections.singletonList(p0);
+            return Collections.singletonList(line.toSpace(Vector1D.of(abscissa)));
         }
 
         // no intersections
@@ -289,7 +288,7 @@ public abstract class AbstractNSphere<V extends EuclideanVector<V>> implements R
         if (cmp <= 0) {
             // on the boundary or inside the n-sphere
             final double abscissa = abscissaFn.applyAsDouble(line, center);
-            final double abscissaDelta = Math.sqrt((radius * radius) - (dist * dist));
+            final double abscissaDelta = cmp < 0 ? Math.sqrt((radius * radius) - (dist * dist)) : 0.0;
 
             return line.toSpace(Vector1D.of(abscissa - abscissaDelta));
         }

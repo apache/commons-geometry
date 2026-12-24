@@ -322,6 +322,26 @@ class CircleTest {
     }
 
     @Test
+    void testIntersections_tangentWithinPrecision() {
+        final Precision.DoubleEquivalence precision = Precision.doubleEquivalenceOfEpsilon(1e-6);
+        final Circle c = Circle.from(Vector2D.ZERO, 1.0, precision);
+
+        // Slightly outside radius but within precision (dist > radius, cmp == 0)
+        final Line outerTangent = Lines.fromPointAndDirection(Vector2D.of(0, 1.0 + 1e-7), Vector2D.Unit.PLUS_X, precision);
+        final List<Vector2D> outerPts = c.intersections(outerTangent);
+        Assertions.assertEquals(1, outerPts.size());
+        EuclideanTestUtils.assertCoordinatesEqual(Vector2D.of(0, 1.0 + 1e-7), outerPts.get(0), 1e-12);
+        EuclideanTestUtils.assertCoordinatesEqual(Vector2D.of(0, 1.0 + 1e-7), c.firstIntersection(outerTangent), 1e-12);
+
+        // Slightly inside radius but within precision (dist < radius, cmp == 0)
+        final Line innerTangent = Lines.fromPointAndDirection(Vector2D.of(0, 1.0 - 1e-7), Vector2D.Unit.PLUS_X, precision);
+        final List<Vector2D> innerPts = c.intersections(innerTangent);
+        Assertions.assertEquals(1, innerPts.size());
+        EuclideanTestUtils.assertCoordinatesEqual(Vector2D.of(0, 1.0 - 1e-7), innerPts.get(0), 1e-12);
+        EuclideanTestUtils.assertCoordinatesEqual(Vector2D.of(0, 1.0 - 1e-7), c.firstIntersection(innerTangent), 1e-12);
+    }
+
+    @Test
     void testToTree_multipleApproximationSizes() {
         // -- arrange
         final Circle c = Circle.from(Vector2D.of(-3, 5), 10, TEST_PRECISION);
