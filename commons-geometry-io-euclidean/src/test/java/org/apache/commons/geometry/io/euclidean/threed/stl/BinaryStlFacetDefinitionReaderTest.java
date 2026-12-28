@@ -249,6 +249,47 @@ class BinaryStlFacetDefinitionReaderTest {
         }
     }
 
+    @Test
+    void testReadFacet_partialReads() throws IOException {
+        // arrange
+        out.write(createHeader("Chunked STL", StandardCharsets.UTF_8, 1));
+        out.write(getBytes(Vector3D.of(1, 2, 3)));
+        out.write(getBytes(Vector3D.of(4, 5, 6)));
+        out.write(getBytes(Vector3D.of(7, 8, 9)));
+        out.write(getBytes(Vector3D.of(10, 11, 12)));
+        out.write(getBytes((short) 7));
+
+        final InputStream chunked = new InputStream() {
+            private final ByteArrayInputStream delegate = getInput();
+
+            @Override
+            public int read() {
+                return delegate.read();
+            }
+
+            @Override
+            public int read(final byte[] b, final int off, final int len) {
+                return delegate.read(b, off, Math.min(len, 3));
+            }
+        };
+
+        // act/assert
+        try (BinaryStlFacetDefinitionReader reader = new BinaryStlFacetDefinitionReader(chunked)) {
+            Assertions.assertEquals("Chunked STL", reader.getHeaderAsString());
+            Assertions.assertEquals(1L, reader.getNumTriangles());
+
+            final BinaryStlFacetDefinition facet = reader.readFacet();
+            Assertions.assertNotNull(facet);
+            EuclideanTestUtils.assertCoordinatesEqual(Vector3D.of(1, 2, 3), facet.getNormal(), TEST_EPS);
+            EuclideanTestUtils.assertCoordinatesEqual(Vector3D.of(4, 5, 6), facet.getVertices().get(0), TEST_EPS);
+            EuclideanTestUtils.assertCoordinatesEqual(Vector3D.of(7, 8, 9), facet.getVertices().get(1), TEST_EPS);
+            EuclideanTestUtils.assertCoordinatesEqual(Vector3D.of(10, 11, 12), facet.getVertices().get(2), TEST_EPS);
+            Assertions.assertEquals(7, facet.getAttributeValue());
+
+            Assertions.assertNull(reader.readFacet());
+        }
+    }
+
     private ByteArrayInputStream getInput() {
         return new ByteArrayInputStream(out.toByteArray());
     }
