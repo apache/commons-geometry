@@ -16,6 +16,7 @@
  */
 package org.apache.commons.geometry.io.euclidean.threed.stl;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
@@ -133,12 +134,9 @@ public class BinaryStlFacetDefinitionReader implements FacetDefinitionReader {
     private void beginRead() {
         if (!hasReadHeader) {
             // read header content
-            final int headerBytesRead = GeometryIOUtils.applyAsIntUnchecked(in::read, header.array());
-            if (headerBytesRead < StlConstants.BINARY_HEADER_BYTES) {
+            if (fill(header) < StlConstants.BINARY_HEADER_BYTES) {
                 throw dataNotAvailable("header");
             }
-
-            header.rewind();
 
             // read the triangle total
             final ByteBuffer triangleBuf = StlUtils.byteBuffer(Integer.BYTES);
@@ -178,10 +176,28 @@ public class BinaryStlFacetDefinitionReader implements FacetDefinitionReader {
      * @throws java.io.UncheckedIOException if an I/O error occurs
      */
     private int fill(final ByteBuffer buf) {
-        final int read = GeometryIOUtils.applyAsIntUnchecked(in::read, buf.array());
+        final int read = GeometryIOUtils.applyAsIntUnchecked(this::readFully, buf.array());
         buf.rewind();
 
         return read;
+    }
+
+    /** Read bytes from the input stream into {@code bytes} until the array is full
+     * or EOF is reached.
+     * @param bytes destination byte array
+     * @return total number of bytes read
+     * @throws IOException if an I/O error occurs
+     */
+    private int readFully(final byte[] bytes) throws IOException {
+        int offset = 0;
+        while (offset < bytes.length) {
+            final int read = in.read(bytes, offset, bytes.length - offset);
+            if (read < 0) {
+                break;
+            }
+            offset += read;
+        }
+        return offset;
     }
 
     /** Read a vector from the given byte buffer.
